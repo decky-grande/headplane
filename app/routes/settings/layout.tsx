@@ -2,15 +2,18 @@ import { NavLink, Outlet } from "react-router";
 
 import PageHeader from "~/components/page-header";
 import { authContext, headscaleConfigContext } from "~/server/context";
+import { Capabilities } from "~/server/web/roles";
 import cn from "~/utils/cn";
 
 import type { Route } from "./+types/layout";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  await context.get(authContext).require(request);
+  const auth = context.get(authContext);
+  const principal = await auth.require(request);
   const headscaleConfig = context.get(headscaleConfigContext);
 
   return {
+    canManageApiKeys: auth.can(principal, Capabilities.owner),
     hasRestrictions: headscaleConfig.writable() && headscaleConfig.hasOIDCConfig(),
   };
 }
@@ -18,6 +21,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function Layout({ loaderData }: Route.ComponentProps) {
   const items = [
     { to: "/settings/auth-keys", label: "Auth keys" },
+    ...(loaderData.canManageApiKeys ? [{ to: "/settings/api-keys", label: "API keys" }] : []),
     ...(loaderData.hasRestrictions
       ? [{ to: "/settings/restrictions", label: "Sign-in restrictions" }]
       : []),

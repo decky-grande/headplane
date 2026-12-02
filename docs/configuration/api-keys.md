@@ -47,9 +47,23 @@ new one.
 `oidc.headscale_api_key` is the old name for this option. It still works when
 `headscale.api_key` isn't set, but it's deprecated.
 
+## Managing keys in Headplane
+
+Owners can list, create, expire and delete API keys under **Settings → API
+keys**. The page shows each key's prefix, never the secret, and shows a new key
+only once, right after creating it. Only owners see the page, because a key has
+full control of Headscale, more than any role in Headplane.
+
+The server's key and the key the current session signed in with are marked on
+the page and can't be expired or deleted there. Expiring the server's key would
+sign everyone out, and each new sign-in would end again until the config held a
+working key.
+
 ## Rotating the server's key
 
-1. Create a new key with `headscale apikeys create --expiration 365d`.
+1. Create a new key on **Settings → API keys**, or with
+   `headscale apikeys create --expiration 365d`.
 2. Set it as `headscale.api_key` and restart Headplane.
-3. Find the old key's prefix with `headscale apikeys list`, then expire it with
+3. Expire or delete the old key on **Settings → API keys**, or find its prefix
+   with `headscale apikeys list` and run
    `headscale apikeys expire --prefix <prefix>`.
