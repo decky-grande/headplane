@@ -50,6 +50,26 @@ export function RemoveButton({ className, children, ...props }: ButtonProps) {
   );
 }
 
+// A row action that stays visible, for tables where the action is the point
+// of the row (expiring or deleting a key).
+export function RowButton({
+  tone = "neutral",
+  className,
+  ...props
+}: ButtonProps & { tone?: "neutral" | "danger" }) {
+  return (
+    <Button
+      {...props}
+      className={cn(
+        tone === "danger" && "bg-bad-subtle text-bad hover:bg-bad-subtle hover:brightness-95",
+        className,
+      )}
+      size="sm"
+      variant={tone === "danger" ? "ghost" : "secondary"}
+    />
+  );
+}
+
 // Lists bleed into the gutter like Section so their edges line up.
 const listClass = "divide-line -mx-2 divide-y text-sm";
 const rowClass = "flex min-h-11 items-center gap-4 px-2 py-1.5";
