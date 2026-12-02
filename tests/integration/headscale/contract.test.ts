@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import type { HeadscaleClient } from "~/server/headscale/api";
 import { headscaleErrorMessage } from "~/server/headscale/api/error-client";
+import { apiKeyMatches } from "~/server/headscale/api/resources/api-keys";
 import type { Machine, User } from "~/types";
 
 import { createTailnet, type Tailnet } from "../../harness/tailnet";
@@ -239,8 +240,24 @@ for (const version of testedVersions()) {
         });
       });
 
+      test.runIf(hasStableKeyIds)("a deleted key is gone from every list", async () => {
+        const user = await tailnet.user(unique("pakdelete"));
+        const key = await api.preAuthKeys.create({
+          user: user.id,
+          reusable: false,
+          ephemeral: false,
+          expiration: null,
+          aclTags: null,
+        });
+
+        await api.preAuthKeys.delete!(key);
+        expect((await api.preAuthKeys.listAll!()).find((k) => k.id === key.id)).toBeUndefined();
+        expect(await api.preAuthKeys.listForUser(user.id)).toEqual([]);
+      });
+
       test.runIf(!hasStableKeyIds)("tag-only keys and listAll aren't available", async () => {
         expect(api.preAuthKeys.listAll).toBeUndefined();
+        expect(api.preAuthKeys.delete).toBeUndefined();
         const message = await rejection(
           api.preAuthKeys.create({
             user: null,
@@ -262,6 +279,25 @@ for (const version of testedVersions()) {
         : tailnet.server.apiKey.slice(0, 7);
 
       expect(keys.map((k) => k.prefix)).toContain(prefix);
+    });
+
+    // Headplane finds the key behind a secret by its listed prefix, and passes
+    // that prefix back to expire and delete it.
+    test("API keys can be created, found by their secret, expired and deleted", async () => {
+      const expiration = new Date(Date.now() + 86_400_000);
+      const secret = await api.apiKeys.create(expiration);
+      const find = async () => (await api.apiKeys.list()).find((k) => apiKeyMatches(secret, k));
+
+      const created = await find();
+      expect(created).toBeDefined();
+      expect(new Date(created!.expiration).getTime()).toBeGreaterThan(Date.now());
+      expect((await api.apiKeys.list()).filter((k) => apiKeyMatches(secret, k))).toHaveLength(1);
+
+      await api.apiKeys.expire(created!);
+      expect(new Date((await find())!.expiration).getTime()).toBeLessThanOrEqual(Date.now());
+
+      await api.apiKeys.delete(created!);
+      expect(await find()).toBeUndefined();
     });
 
     describe("nodes", () => {

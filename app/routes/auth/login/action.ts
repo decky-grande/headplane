@@ -2,6 +2,7 @@ import { redirect } from "react-router";
 
 import { authContext, headscaleContext } from "~/server/context";
 import { headscaleErrorMessage, isDataWithApiError } from "~/server/headscale/api/error-client";
+import { apiKeyMatches } from "~/server/headscale/api/resources/api-keys";
 import log from "~/utils/log";
 
 import type { Route } from "./+types/page";
@@ -53,10 +54,7 @@ export async function loginAction({ request, context }: Route.LoaderArgs) {
 
     // We don't need to check for 0 API keys because this request cannot
     // be authenticated correctly without an API key
-    //
-    // 0.28.0 pointlessly added asterisks to the prefixes of API keys, which is
-    // the dumbest thing I've ever seen.
-    const lookup = apiKeys.find((key) => apiKey.startsWith(key.prefix.replaceAll("*", "")));
+    const lookup = apiKeys.find((key) => apiKeyMatches(apiKey, key));
     if (!lookup) {
       return {
         success: false,
