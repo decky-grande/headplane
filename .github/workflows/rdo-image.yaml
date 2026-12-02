@@ -1,5 +1,5 @@
 # RDO fork only: builds the Headplane image from this fork and pushes it to
-# ghcr.io/rdo-server/headplane. Upstream's own workflows stay disabled here.
+# ghcr.io/decky-grande/headplane. Upstream's own workflows stay disabled here.
 #
 # Release: push a tag like rdo-v0.9.0-1. The image is tagged with the tag name
 # minus "rdo-v" (e.g. 0.9.0-1) and with the commit SHA. Deploy by digest.
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   image:
-    if: github.repository == 'RDO-Server/headplane'
+    if: github.repository == 'decky-grande/headplane'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
