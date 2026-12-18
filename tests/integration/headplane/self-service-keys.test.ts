@@ -2,11 +2,13 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { loader as appLoader } from "~/layout/app";
 import { loader as machinesLoader } from "~/routes/machines/overview";
+import { loader as agentLoader } from "~/routes/settings/agent";
 import { loader as settingsLoader } from "~/routes/settings/layout";
+import { loader as restrictionsLoader } from "~/routes/settings/restrictions/overview";
 import type { Role } from "~/server/web/roles";
 
 import { createTailnet, type Tailnet } from "../../harness/tailnet";
-import { type TestApp } from "../../support/app";
+import { statusOf, type TestApp } from "../../support/app";
 
 // Viewers make their own auth keys but can't manage machines or read settings.
 // The navigation and the machines page must still lead them to Settings > Auth keys.
@@ -55,6 +57,29 @@ describe("self-service auth keys are reachable", () => {
       as: cookies.get("auditor"),
     })) as { canReadFeatures: boolean };
     expect(auditor.canReadFeatures).toBe(true);
+  });
+
+  test("viewers can't open the agent or sign-in restriction pages by URL", async () => {
+    const viewer = cookies.get("viewer");
+    expect(statusOf(await app.call(agentLoader, "/settings/agent", { as: viewer }))).toBe(403);
+    expect(
+      statusOf(await app.call(restrictionsLoader, "/settings/restrictions", { as: viewer })),
+    ).toBe(403);
+    expect(
+      statusOf(await app.call(agentLoader, "/settings/agent", { as: cookies.get("auditor") })),
+    ).not.toBe(403);
+  });
+
+  test("machine data never carries an auth key's secret", async () => {
+    await tailnet.node({
+      name: "joined-with-a-key",
+      user: (await tailnet.user("keyholder@")).name,
+    });
+    const nodes = await app.api.nodes.list();
+    expect(nodes.length).toBeGreaterThan(0);
+    for (const node of nodes) {
+      expect(node.preAuthKey?.key ?? "").toBe("");
+    }
   });
 
   test("Add machine offers auth keys to a viewer, registering only to machine managers", async () => {

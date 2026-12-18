@@ -22,6 +22,12 @@ export const sshErrors = {
     anchor: "#oidc-required",
   },
 
+  no_access: {
+    title: "You can't open browser SSH",
+    message: "Browser SSH needs a role that can see machines. Ask an administrator for access.",
+    anchor: "#no-access",
+  },
+
   node_not_found: (hostname: string) => ({
     title: "Machine not found",
     message: `There's no machine named ${hostname}. It may have been renamed or removed.`,

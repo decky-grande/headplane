@@ -37,11 +37,11 @@ const MEMBER_VISIBLE = new Set([
   "routes/util/live.ts",
 ]);
 
-// Read-only roles manage their own auth keys and may refresh the agent.
-const SELF_SERVICE = new Set([
-  "routes/settings/auth-keys/overview.tsx",
-  "routes/settings/agent.tsx",
-]);
+// Read-only roles manage their own auth keys.
+const SELF_SERVICE = new Set(["routes/settings/auth-keys/overview.tsx"]);
+
+// Auditors (read_feature) may refresh the agent; viewers may not.
+const FEATURE_READERS = new Set(["routes/settings/agent.tsx"]);
 
 interface Entry {
   file: string;
@@ -148,7 +148,9 @@ describe("route permissions", () => {
     async ([, entry]) => {
       const readOnly: Role[] = SELF_SERVICE.has(entry.file)
         ? ["member"]
-        : ["member", "viewer", "auditor"];
+        : FEATURE_READERS.has(entry.file)
+          ? ["member", "viewer"]
+          : ["member", "viewer", "auditor"];
 
       expect(statusOf(await callAction(entry)), "signed out").not.toBe(200);
       for (const role of readOnly) {

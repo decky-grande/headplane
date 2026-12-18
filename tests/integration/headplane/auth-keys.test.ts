@@ -130,6 +130,33 @@ describe("self-service auth keys", () => {
     expect((await keysFor(bob))[0].expiration).toBe(key.expiration);
   });
 
+  test("a viewer neither sees nor manages an admin's tagged key on their own user", async () => {
+    const { cookie: admin } = await app.signIn("admin");
+    expect(statusOf(await create(admin, { user_id: alice.id, tags: tag }))).toBe(200);
+    const [tagged] = await keysFor(alice);
+    expect(tagged.aclTags).toContain(tag);
+
+    const cookie = await signInAsAlice();
+    const data = (await app.call(loader, "/settings/auth-keys", { as: cookie })) as {
+      keys: { preAuthKeys: { id: string; key: string }[] }[];
+    };
+    const listed = data.keys.flatMap(({ preAuthKeys }) => preAuthKeys);
+    expect(listed.map(({ id }) => id)).not.toContain(tagged.id);
+    expect(JSON.stringify(data)).not.toContain(tagged.key);
+
+    expect(statusOf(await expire(cookie, { key_id: tagged.id, user_id: alice.id }))).toBe(403);
+    expect((await keysFor(alice))[0].expiration).toBe(tagged.expiration);
+
+    if (app.api.preAuthKeys.delete) {
+      const deleted = await app.call(action, "/settings/auth-keys", {
+        as: cookie,
+        form: { intent: "delete", key_id: tagged.id, user_id: alice.id },
+      });
+      expect(statusOf(deleted)).toBe(403);
+      expect(await keysFor(alice)).toHaveLength(1);
+    }
+  });
+
   test("a viewer only sees their own user and keys", async () => {
     const { cookie: admin } = await app.signIn("admin");
     await create(admin, { user_id: alice.id });

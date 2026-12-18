@@ -11,10 +11,12 @@ import Shell from "~/routes/auth/login/shell";
 import {
   agentsContext,
   appConfigContext,
+  authContext,
   headscaleContext,
   requestApiContext,
 } from "~/server/context";
 import { autoLink } from "~/server/web/link";
+import { Capabilities } from "~/server/web/roles";
 
 import type { Route } from "./+types/page";
 import { isSSHError, SSHError, sshErrors } from "./errors";
@@ -42,6 +44,11 @@ export async function loader({ request, params, context, url }: Route.LoaderArgs
   const { principal, api } = await getRequestApi(request);
   if (principal.kind === "api_key") {
     throw data(sshErrors.oidc_required, 403);
+  }
+  // Looking up machines and minting a key need a role that can see machines;
+  // a member (no access) only gets this message.
+  if (!context.get(authContext).can(principal, Capabilities.read_machines)) {
+    throw data(sshErrors.no_access, 403);
   }
 
   const hostname = params.id;

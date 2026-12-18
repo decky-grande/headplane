@@ -28,7 +28,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const headscale = context.get(headscaleContext);
   const headscaleLiveStore = context.get(headscaleLiveStoreContext);
 
-  await auth.requireCapability(request, Capabilities.read_machines);
+  // The agent page shows the agent's own registration link and sync errors, and
+  // its action starts a server-side sync: settings, so read_feature (auditors and
+  // up), not read_machines, which viewers have.
+  await auth.requireCapability(request, Capabilities.read_feature);
 
   if (agents.state !== "enabled") {
     return { enabled: false as const, reason: agents.reason };
@@ -94,7 +97,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const agents = context.get(agentsContext);
   const auth = context.get(authContext);
 
-  await auth.requireCapability(request, Capabilities.read_machines);
+  await auth.requireCapability(request, Capabilities.read_feature);
 
   if (agents.state !== "enabled") {
     return { success: false, error: agents.reason };

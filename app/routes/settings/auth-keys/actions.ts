@@ -68,6 +68,11 @@ export const authKeysAction = createAction({
       if (!key) {
         throw new ActionError("This auth key no longer exists.", 404);
       }
+      // Tagged keys are an admin's to manage, even on the caller's own user.
+      // A key without a readable tag list counts as tagged.
+      if (!canGenerateAny && (!Array.isArray(key.aclTags) || key.aclTags.length > 0)) {
+        throw new ActionError("Tagged auth keys are managed by an administrator.", 403);
+      }
 
       return key;
     }

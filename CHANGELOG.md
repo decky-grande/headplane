@@ -47,6 +47,10 @@
 
 ## Fixes
 
+- Viewers can no longer open **Settings › Agent** or **Settings › Sign-in restrictions** by typing their address. Both now need a role that reads settings (auditors and up): the agent page shows the agent's own registration link and could start syncs, and sign-in restrictions list who may sign in.
+- People who make their own auth keys no longer see, expire or delete a tagged auth key that an admin created on their user. Such a key joins machines as its tags, so its secret stays with admins.
+- Machine data no longer carries the auth key a machine joined with. On Headscale 0.27, and for keys made before 0.28, that key came back in full, so anyone who could see machines could read other people's reusable and tagged keys from the machines and users pages.
+- Browser SSH now needs a role that can see machines. Before, anyone signed in, including members without access, could look up machines and get a short-lived auth key there.
 - The agent no longer crashes when Headscale sends it a machine without an address, such as one whose stored address is outside Headscale's current prefixes. It skips that machine and keeps syncing the rest (closes [#728](https://github.com/tale/headplane/issues/728)).
 - The agent now trusts the same extra certificate authorities as Headplane, from `NODE_EXTRA_CA_CERTS` and `headscale.tls_cert_path`, so it can connect to a Headscale that uses a private CA. Public certificates stay trusted (closes [#706](https://github.com/tale/headplane/issues/706)).
 - A tab left open after its session expires no longer causes a server error each time it retries live updates. The stream now answers 401, and the next page load goes to the sign-in page.

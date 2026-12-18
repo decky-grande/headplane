@@ -110,6 +110,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       .map(({ user, error }) => ({ error, user }));
   }
 
+  // A key with tags joins machines as those tags, which only admins may hand
+  // out. Self-service users don't get one in the list, even on their own user,
+  // so they never see its secret.
+  if (!canGenerateAny) {
+    keys = keys.map(({ user, preAuthKeys }) => ({
+      user,
+      // A key without a readable tag list is treated as tagged.
+      preAuthKeys: preAuthKeys.filter(
+        (key) => Array.isArray(key.aclTags) && key.aclTags.length === 0,
+      ),
+    }));
+  }
+
   // Whether a key has expired is decided here, on the clock Headscale stamped
   // it with. A browser clock even a second behind would still show a key
   // that was just expired as active.

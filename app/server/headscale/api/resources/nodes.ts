@@ -36,11 +36,16 @@ export function makeNodeApi(
   apiKey: string,
 ): NodeApi {
   function normalize(raw: RawMachine): Machine {
+    // A node carries the auth key it joined with. Headscale 0.27, and keys made
+    // before 0.28, return that key in full, and node data reaches every role that
+    // can see machines. Nothing in Headplane needs the secret here (only flags like
+    // `ephemeral`), so it never leaves this module.
+    const preAuthKey = raw.preAuthKey ? { ...raw.preAuthKey, key: "" } : raw.preAuthKey;
     if (capabilities.nodeTagsAreFlat) {
-      return { ...raw, tags: raw.tags ?? [] } as Machine;
+      return { ...raw, preAuthKey, tags: raw.tags ?? [] } as Machine;
     }
     const tags = Array.from(new Set([...(raw.forcedTags ?? []), ...(raw.validTags ?? [])]));
-    return { ...raw, tags } as Machine;
+    return { ...raw, preAuthKey, tags } as Machine;
   }
 
   const api: NodeApi = {

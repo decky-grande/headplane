@@ -16,7 +16,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const auth = context.get(authContext);
   const headscaleConfig = context.get(headscaleConfigContext);
 
-  const principal = await auth.requireCapability(request, Capabilities.read_users);
+  // Sign-in policy is a setting, not user data: it needs read_feature, like the
+  // Settings tab, so viewers (read_users only) can't read the allowlists.
+  const principal = await auth.requireCapability(request, Capabilities.read_feature);
 
   const oidc = headscaleConfig.getOIDCConfig();
   if (!oidc) {
