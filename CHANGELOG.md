@@ -43,6 +43,7 @@
 - The **Auth keys** table has a column each for tags, reusable, ephemeral and used, sorts by user, expiry and creation date, and filters by reusable, ephemeral, used and tag as well as user and status. Auth keys can be deleted for good, and tag-only keys can be expired, on Headscale 0.28 or newer. Machines that joined with a deleted key stay registered.
 - The machines list shows each owner's profile picture next to their name. When the sign-in doesn't provide a picture, such as an auth proxy that only sends a username, the avatar in the navigation bar uses the profile picture of the linked Headscale user.
 - The help menu in the navigation bar names its links **Headplane Docs**, **Headscale Website** and **Download Tailscale**.
+- Viewers, who can make auth keys for themselves but not manage machines, now get the **Settings** tab with only **Auth keys** in it, and the **Add machine** menu on the machines page leads them to **Create auth key**. Before, the button was disabled for them and nothing linked to the page where they could make a key. **Register machine key** still needs a role that manages machines.
 
 ## Fixes
 
